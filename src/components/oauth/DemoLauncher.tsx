@@ -1,10 +1,22 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-
 import Link from 'next/link';
+import { ExternalLink, RefreshCw } from 'lucide-react';
 
 import { oauthDemoApps } from '@/config/oauthApps';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 
 const DEFAULT_SCOPE = 'profile.basic profile.email';
 
@@ -25,57 +37,109 @@ export default function DemoLauncher() {
   }, [clientId, redirectUri, scope, state]);
 
   return (
-    <div className="space-y-6 rounded-2xl border border-white/20 bg-black/30 p-6 backdrop-blur">
-      <p className="text-sm text-white/80">
-        輸入 Client 的參數後點選下方按鈕，我們會以開新分頁的方式導向 `/oauth/authorize`，整個流程完全透過網址列完成，方便你在瀏覽器中測試授權。
-      </p>
+    <Card className="w-full">
+      <CardHeader>
+        <CardTitle>授權參數設定</CardTitle>
+        <CardDescription>
+          輸入 Client 的參數後點選下方按鈕，會以開新分頁的方式導向 <code>/oauth/authorize</code>。
+        </CardDescription>
+      </CardHeader>
 
-      {oauthDemoApps.length > 0 && (
-        <div className="space-y-3 rounded-xl border border-white/10 bg-white/5 p-4">
-          <p className="text-xs uppercase tracking-[0.2em] text-white/60">快速套用已設定的 App</p>
-          <div className="flex flex-wrap gap-3">
-            {oauthDemoApps.map((app) => (
-              <button
+      <CardContent className="space-y-6">
+        {oauthDemoApps.length > 0 && (
+          <div className="space-y-2.5">
+            <Label className="text-xs text-muted-foreground">快速套用已設定的 App</Label>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {oauthDemoApps.map((app) => (
+                <Button
+                  type="button"
+                  variant="outline"
+                  key={app.key}
+                  className="h-auto flex-col items-start gap-0.5 px-3.5 py-2.5 text-left"
+                  onClick={() => {
+                    setClientId(app.clientId);
+                    setRedirectUri(app.redirectUri);
+                    setScope(app.scope);
+                    setState(generateRandomState());
+                  }}
+                >
+                  <span className="font-medium text-foreground">{app.name}</span>
+                  {app.description && (
+                    <span className="text-xs font-normal text-muted-foreground">{app.description}</span>
+                  )}
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <Separator />
+
+        <div className="grid gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="demo-client-id">Client ID</Label>
+            <Input
+              id="demo-client-id"
+              value={clientId}
+              placeholder="填入 /api/oauth/clients 回傳的 client_id"
+              onChange={(event) => setClientId(event.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="demo-redirect-uri">Redirect URI</Label>
+            <Input
+              id="demo-redirect-uri"
+              value={redirectUri}
+              onChange={(event) => setRedirectUri(event.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="demo-scope">Scope</Label>
+            <Input
+              id="demo-scope"
+              value={scope}
+              onChange={(event) => setScope(event.target.value)}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="demo-state">State</Label>
+            <div className="flex gap-2">
+              <Input
+                id="demo-state"
+                value={state}
+                onChange={(event) => setState(event.target.value)}
+              />
+              <Button
                 type="button"
-                key={app.key}
-                className="rounded-lg border border-white/20 px-4 py-2 text-left text-sm text-white transition hover:border-emerald-300"
-                onClick={() => {
-                  setClientId(app.clientId);
-                  setRedirectUri(app.redirectUri);
-                  setScope(app.scope);
-                  setState(generateRandomState());
-                }}
+                variant="outline"
+                size="icon"
+                onClick={() => setState(generateRandomState())}
+                aria-label="重新產生 State"
               >
-                <p className="font-semibold">{app.name}</p>
-                {app.description && <p className="text-xs text-white/70">{app.description}</p>}
-              </button>
-            ))}
+                <RefreshCw className="size-4" />
+              </Button>
+            </div>
           </div>
         </div>
-      )}
 
-      <div className="grid gap-4">
-        <Field label="Client ID" value={clientId} placeholder="填入 /api/oauth/clients 回傳的 client_id" onChange={setClientId} />
-        <Field label="Redirect URI" value={redirectUri} onChange={setRedirectUri} />
-        <Field label="Scope" value={scope} onChange={setScope} />
-        <Field label="State" value={state} onChange={setState} />
-      </div>
+        <div className="space-y-1.5 rounded-lg border border-border bg-muted/50 p-3">
+          <p className="text-xs font-medium text-muted-foreground">產生的授權連結</p>
+          <p className="break-all font-mono text-xs text-foreground">{authorizeUrl}</p>
+        </div>
+      </CardContent>
 
-      <div className="space-y-3">
-        <Link
-          href={authorizeUrl}
-          className="flex w-full items-center justify-center rounded-xl bg-emerald-400/90 px-4 py-3 text-center text-base font-semibold text-slate-900 transition hover:bg-emerald-300 disabled:opacity-60"
-          target="_blank"
-          rel="noreferrer"
-        >
-          前往授權畫面
-        </Link>
-        <p className="break-all text-xs text-white/60">
-          產生的連結：<br />
-          <code className="text-emerald-200">{authorizeUrl}</code>
-        </p>
-      </div>
-    </div>
+      <CardFooter>
+        <Button className="w-full" asChild>
+          <Link href={authorizeUrl} target="_blank" rel="noreferrer">
+            前往授權畫面
+            <ExternalLink className="size-4" />
+          </Link>
+        </Button>
+      </CardFooter>
+    </Card>
   );
 }
 
@@ -89,25 +153,4 @@ function generateRandomState(bytes = 16) {
   }
 
   return Math.random().toString(36).slice(2, 2 + bytes * 2);
-}
-
-type FieldProps = {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-};
-
-function Field({ label, value, onChange, placeholder }: FieldProps) {
-  return (
-    <label className="space-y-2 text-sm text-white/80">
-      <span className="text-xs uppercase tracking-[0.3em] text-white/50">{label}</span>
-      <input
-        className="w-full rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-white focus:border-emerald-300 focus:outline-none"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-      />
-    </label>
-  );
 }

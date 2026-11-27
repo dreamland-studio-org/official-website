@@ -1,6 +1,21 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Info, Loader2 } from 'lucide-react';
+
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 type RegisterCardProps = {
   returnTo: string;
@@ -12,6 +27,7 @@ export default function RegisterCard({ returnTo, defaultEmail, socialProvider }:
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState(defaultEmail ?? '');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,8 +50,6 @@ export default function RegisterCard({ returnTo, defaultEmail, socialProvider }:
         return;
       }
 
-      // Registration was successful and the API logged the user in by setting a cookie.
-      // Now, we just need to redirect to the original destination.
       if (typeof window !== 'undefined') {
         window.location.assign(returnTo);
       }
@@ -47,61 +61,125 @@ export default function RegisterCard({ returnTo, defaultEmail, socialProvider }:
   };
 
   return (
-    <form onSubmit={handleRegister} className="space-y-4 text-sm text-black dark:text-white">
-      {socialProvider && (
-        <p className="rounded-2xl border border-black/10 bg-white px-5 py-4 text-black dark:border-white/10 dark:bg-white/10 dark:text-white">
-          已透過 {getProviderLabel(socialProvider)} 驗證 Email，請設定使用者名稱與密碼完成註冊。
+    <Card className="w-full">
+      <CardHeader className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-xl">建立帳號</CardTitle>
+          <Badge variant="secondary">Dreamland 帳號</Badge>
+        </div>
+        <CardDescription>完成註冊後即可使用所有 Dreamland 平台，並繼續授權流程。</CardDescription>
+      </CardHeader>
+
+      <CardContent className="space-y-4">
+        {socialProvider && (
+          <Alert className="border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="size-4" />
+            <AlertDescription className="text-xs leading-relaxed text-emerald-700 dark:text-emerald-400">
+              已透過 {getProviderLabel(socialProvider)} 驗證 Email，請設定使用者名稱與密碼完成註冊。
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Alert className="border-amber-500/30 bg-amber-500/5 text-amber-900 dark:text-amber-200">
+          <Info className="size-4 text-amber-600 dark:text-amber-400" />
+          <AlertDescription className="text-xs leading-relaxed text-amber-900/90 dark:text-amber-200/90">
+            (NEW) 新版的登入驗證系統，由築夢之地開發。這並不是意外，這是會考霸團隊更新了登入驗證系統！
+          </AlertDescription>
+        </Alert>
+
+        <form onSubmit={handleRegister} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="register-username">使用者名稱</Label>
+            <Input
+              id="register-username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              placeholder="3-32 個字元"
+              autoComplete="username"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="register-email">Email</Label>
+              {socialProvider && (
+                <Badge variant="outline" className="text-[11px]">
+                  已透過 {getProviderLabel(socialProvider)} 驗證
+                </Badge>
+              )}
+            </div>
+            <Input
+              id="register-email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              type="email"
+              autoComplete="email"
+              readOnly={!!socialProvider}
+              className="read-only:bg-muted read-only:text-muted-foreground"
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="register-password">密碼</Label>
+            <div className="relative">
+              <Input
+                id="register-password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="至少 8 碼"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                className="pr-10"
+                required
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute right-0 top-0 h-9 w-9 text-muted-foreground hover:text-foreground"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? '隱藏密碼' : '顯示密碼'}
+              >
+                {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </Button>
+            </div>
+          </div>
+
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                建立中...
+              </>
+            ) : (
+              '建立帳號並繼續'
+            )}
+          </Button>
+        </form>
+      </CardContent>
+
+      <CardFooter className="justify-center border-t border-border pt-4">
+        <p className="text-xs text-muted-foreground">
+          已經有帳號了嗎？{' '}
+          <a
+            className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
+            href={returnTo}
+          >
+            回到登入
+          </a>
         </p>
-      )}
-      <p className="rounded-2xl border border-amber-400/40 bg-amber-50 px-5 py-4 text-xs text-amber-900 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-200">
-        (NEW) 新版的登入驗證系統，由築夢之地開發。這並不是意外，這是會考霸團隊更新了登入驗證系統！
-      </p>
-      <div className="grid gap-4">
-        <div className="space-y-2">
-          <label className="text-[11px] uppercase tracking-[0.3em] text-black/50 dark:text-white/60">使用者名稱</label>
-          <input
-            className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-black placeholder:text-black/40 focus:border-black focus:outline-none dark:border-white/10 dark:bg-[#0e2a47] dark:text-white dark:placeholder:text-white/40"
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            placeholder="3-32 個字元"
-            required
-          />
-        </div>
-        <div className="space-y-2">
-          <label className="text-[11px] uppercase tracking-[0.3em] text-black/50 dark:text-white/60">Email</label>
-          <input
-            className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-black placeholder:text-black/40 read-only:bg-black/5 focus:border-black focus:outline-none dark:border-white/10 dark:bg-[#0e2a47] dark:text-white dark:placeholder:text-white/40 dark:read-only:bg-white/10"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="you@example.com"
-            type="email"
-            required
-            readOnly={!!socialProvider}
-          />
-        </div>
-        <div className="space-y-2">
-          <label className="text-[11px] uppercase tracking-[0.3em] text-black/50 dark:text-white/60">密碼</label>
-          <input
-            className="w-full rounded-xl border border-black/10 bg-white px-3 py-2 text-black placeholder:text-black/40 focus:border-black focus:outline-none dark:border-white/10 dark:bg-[#0e2a47] dark:text-white dark:placeholder:text-white/40"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="至少 8 碼"
-            type="password"
-            required
-          />
-        </div>
-      </div>
-
-      {error && <p className="text-sm text-red-500">{error}</p>}
-
-      <button
-        type="submit"
-        className="w-full rounded-full bg-black py-3 text-center text-base font-semibold text-white transition hover:bg-black/80 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-white/90"
-        disabled={isLoading}
-      >
-        {isLoading ? '建立中...' : '建立帳號並繼續'}
-      </button>
-    </form>
+      </CardFooter>
+    </Card>
   );
 }
 

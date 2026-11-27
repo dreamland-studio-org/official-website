@@ -186,6 +186,78 @@ Response 200:
 
 - 500 `{ "error": "無法登出" }`
 
+## User APIs
+
+### GET /api/users/{user_id}
+
+依 `user_id`（`account_id`）查詢使用者資料。
+
+Response 200:
+
+```json
+{
+  "user_id": "9f6658f8-9d8b-4af7-8b53-7a88f814f8f0",
+  "username": "user_name",
+  "email": "user@example.com",
+  "email_verified": true,
+  "avatar": null,
+  "created_at": "2024-01-01T12:00:00.000Z"
+}
+```
+
+錯誤回應：
+
+- 400 `{ "error": "missing_slug" }`
+- 404 `{ "error": "user_not_found" }`
+- 500 `{ "error": "server_error" }`
+
+### PATCH /api/users/{user_id}
+
+更新使用者資料。需要已登入（`dl_session` cookie 或 `Authorization: Bearer <session_token>`）。只能修改自己的 `user_id`。
+
+Request (JSON):
+
+```json
+{
+  "username": "new_name",
+  "email": "new@example.com",
+  "avatar": "https://example.com/avatar.png"
+}
+```
+
+說明：
+
+- `username`、`email`、`avatar` 皆為選填，至少要提供一個欄位
+- `avatar` 可傳 `null` 或空字串清除頭像
+
+Response 200:
+
+```json
+{
+  "message": "更新成功",
+  "user_id": "9f6658f8-9d8b-4af7-8b53-7a88f814f8f0",
+  "username": "new_name",
+  "email": "new@example.com",
+  "email_verified": true,
+  "avatar": "https://example.com/avatar.png",
+  "created_at": "2024-01-01T12:00:00.000Z"
+}
+```
+
+錯誤回應：
+
+- 400 `{ "error": "missing_slug" }`
+- 400 `{ "error": "使用者名稱必須為 3-32 個字母、數字或符號 _ . -" }`
+- 400 `{ "error": "請輸入有效的 Email" }`
+- 400 `{ "error": "avatar 必須為字串或 null" }`
+- 400 `{ "error": "缺少可更新欄位" }`
+- 401 `{ "error": "尚未登入" }`
+- 403 `{ "error": "forbidden" }`
+- 404 `{ "error": "user_not_found" }`
+- 409 `{ "error": "帳號已被使用" }`
+- 409 `{ "error": "Email 已被使用" }`
+- 500 `{ "error": "server_error" }`
+
 ## OAuth APIs
 
 ### POST /api/oauth/clients
